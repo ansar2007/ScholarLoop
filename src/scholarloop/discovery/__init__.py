@@ -1,0 +1,1 @@
+"""Academic paper discovery connectors."""
