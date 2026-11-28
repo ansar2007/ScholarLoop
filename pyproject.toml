@@ -20,6 +20,9 @@ dev = [
     "pytest",
 ]
 
+[project.scripts]
+scholarloop = "scholarloop.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

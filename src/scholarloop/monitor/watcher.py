@@ -19,8 +19,8 @@ DiscoveryFn = Callable[[str, int], list[Paper]]
 class TopicWatcher(Protocol):
     """Contract for monitoring research topics for newly published papers."""
 
-    def check_topic(self, topic: WatchTopic) -> list[Paper]:
-        """Return papers matching `topic` that have not yet been seen."""
+    def check_topic(self, topic: WatchTopic) -> WatchCheckResult:
+        """Return a WatchCheckResult for `topic`, including only unseen papers."""
         ...
 
 
