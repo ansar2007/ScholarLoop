@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Mapping
 from typing import Any, Protocol
@@ -106,6 +107,8 @@ def _parse_relevance_score(value: Any) -> float:
         score = float(value)
     except (TypeError, ValueError) as exc:
         raise PaperAnalysisError(f"Invalid 'relevance_score' value: {value!r}") from exc
+    if not math.isfinite(score):
+        raise PaperAnalysisError(f"Invalid non-finite 'relevance_score' value: {value!r}")
     return max(0.0, min(1.0, score))
 
 

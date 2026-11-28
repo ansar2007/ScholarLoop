@@ -163,6 +163,41 @@ def test_analyzer_handles_api_errors_and_malformed_responses(outcome: LLMRespons
         analyzer.analyze(_sample_paper(), research_goal="Check failure resilience")
 
 
+@pytest.mark.parametrize(
+    "raw_payload",
+    [
+        '{"summary": "Ok", "relevance_score": NaN}',
+        '{"summary": "Ok", "relevance_score": Infinity}',
+        '{"summary": "Ok", "relevance_score": -Infinity}',
+        '{"summary": "Ok", "relevance_score": "NaN"}',
+        '{"summary": "Ok", "relevance_score": "inf"}',
+        '{"summary": "Ok", "relevance_score": "-inf"}',
+    ],
+)
+def test_analyzer_rejects_non_finite_relevance_scores(raw_payload: str) -> None:
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=raw_payload)]))
+    with pytest.raises(PaperAnalysisError):
+        analyzer.analyze(_sample_paper(), research_goal="Reject non-finite score")
+
+
+@pytest.mark.parametrize(
+    ("raw_score", "expected_score"),
+    [
+        (-0.25, 0.0),
+        (0.0, 0.0),
+        (0.75, 0.75),
+        (1.35, 1.0),
+    ],
+)
+def test_analyzer_clamps_finite_relevance_scores(raw_score: float, expected_score: float) -> None:
+    analyzer = GeminiPaperAnalyzer(
+        settings=Settings(),
+        llm=ScriptedLLM([LLMResponse(text=_valid_analysis_json(relevance_score=raw_score))]),
+    )
+    result = analyzer.analyze(_sample_paper(), research_goal="Clamp finite score")
+    assert result.relevance_score == expected_score
+
+
 def test_analysis_persists_cleanly_in_sqlite_storage(tmp_path: Path) -> None:
     store = SQLiteLibraryStore(tmp_path / "library.db")
     analyzer = GeminiPaperAnalyzer(
