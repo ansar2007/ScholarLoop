@@ -12,6 +12,7 @@ from scholarloop.agent.llm import LLMResponse, ToolCall
 from scholarloop.agent.loop import ScholarLoopAgent
 from scholarloop.agent.tools import build_default_registry
 from scholarloop.analysis import GeminiPaperAnalyzer, PaperAnalysisError, PaperAnalyzer
+from scholarloop.analysis.analyzer import _clean_optional_str, _clean_str_list
 from scholarloop.config import Settings
 from scholarloop.schemas import Paper
 from scholarloop.storage import SQLiteLibraryStore
@@ -122,6 +123,88 @@ def test_analyzer_parses_fenced_json_overview_fallback_and_clamps_score() -> Non
     assert result.relevance_score == 1.0
 
 
+def test_analyzer_falls_back_to_overview_when_summary_is_whitespace() -> None:
+    payload = _valid_analysis_json(summary="   \t\n  ", overview="  Overview used when summary is blank.  ")
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=payload)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Test whitespace summary fallback")
+
+    assert result.summary == "Overview used when summary is blank."
+
+
+def test_analyzer_falls_back_to_overview_when_summary_is_empty() -> None:
+    payload = _valid_analysis_json(summary="", overview="Overview used when summary is empty.")
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=payload)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Test empty summary fallback")
+
+    assert result.summary == "Overview used when summary is empty."
+
+
+@pytest.mark.parametrize(
+    ("raw_value", "expected"),
+    [
+        (None, None),
+        ([], None),
+        ({}, None),
+        (False, None),
+        (0, None),
+        (42, None),
+        (3.14, None),
+        ("", None),
+        ("   \t\n  ", None),
+        ("  Cleaned   text \n here  ", "Cleaned text here"),
+    ],
+)
+def test_clean_optional_str_handles_non_strings_and_whitespace(raw_value: Any, expected: str | None) -> None:
+    assert _clean_optional_str(raw_value) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw_value", "expected"),
+    [
+        (None, []),
+        ("", []),
+        ("   \t\n  ", []),
+        ("  Single   objective  ", ["Single objective"]),
+        ({}, []),
+        (123, []),
+        (True, []),
+        (
+            ["  First  item ", {}, [], {"text": "x"}, False, 42, None, "   ", "first item", "Second"],
+            ["First item", "Second"],
+        ),
+    ],
+)
+def test_clean_str_list_ignores_non_strings_and_deduplicates(raw_value: Any, expected: list[str]) -> None:
+    assert _clean_str_list(raw_value) == expected
+
+
+def test_analyzer_ignores_non_string_entries_in_list_fields() -> None:
+    payload = _valid_analysis_json(
+        research_objectives=["  Goal   one ", {}, {"text": "x"}, "goal one"],
+        key_findings=[[], False, 42, "  Finding A  "],
+        tags=["Agents", None, {}, 0, "agents", "  LLM  "],
+    )
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=payload)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Ignore non-string list entries")
+
+    assert result.research_objectives == ["Goal one"]
+    assert result.key_findings == ["Finding A"]
+    assert result.tags == ["Agents", "LLM"]
+
+
+@pytest.mark.parametrize("non_str_summary", [[], {}])
+def test_analyzer_falls_back_to_overview_when_summary_is_non_string(non_str_summary: Any) -> None:
+    payload = _valid_analysis_json(summary=non_str_summary, overview="Overview used when summary is non-string.")
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=payload)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Test non-string summary fallback")
+
+    assert result.summary == "Overview used when summary is non-string."
+
+
 def test_analyzer_handles_missing_abstract_gracefully() -> None:
     llm = ScriptedLLM([LLMResponse(text=_valid_analysis_json(limitations=None, relevance_score=0.45))])
     analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=llm)
@@ -161,6 +244,80 @@ def test_analyzer_handles_api_errors_and_malformed_responses(outcome: LLMRespons
     analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([outcome]))
     with pytest.raises(PaperAnalysisError):
         analyzer.analyze(_sample_paper(), research_goal="Check failure resilience")
+
+
+def test_analyzer_extracts_json_with_braces_in_surrounding_prose() -> None:
+    text = (
+        "Notes on {paper_id} and {goal}:\n"
+        "```json\n"
+        + _valid_analysis_json(summary="Extracted cleanly despite prose braces.")
+        + "\n```\n"
+        "Postscript: verify {optional} fields."
+    )
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=text)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Extract JSON amidst prose braces")
+
+    assert result.summary == "Extracted cleanly despite prose braces."
+    assert result.relevance_score == 0.91
+
+
+def test_analyzer_prefers_actual_analysis_over_empty_example_dict() -> None:
+    text = (
+        "Here is an example: {}\n\n"
+        "Here is the actual analysis:\n"
+        + _valid_analysis_json(summary="Actual research summary", relevance_score=0.9)
+    )
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=text)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Prefer actual analysis over empty dict")
+
+    assert result.summary == "Actual research summary"
+    assert result.relevance_score == 0.9
+
+
+def test_analyzer_prefers_actual_analysis_over_unrelated_dict_and_later_tie() -> None:
+    text = (
+        'Metadata preview: {"paper_id": "x", "note": "ignore"}\n'
+        'Draft candidate: {"summary": "Earlier draft"}\n'
+        "Final output:\n"
+        + _valid_analysis_json(summary="Later full analysis", relevance_score=0.88)
+    )
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=text)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Prefer recognized and later analysis dict")
+
+    assert result.summary == "Later full analysis"
+    assert result.relevance_score == 0.88
+
+
+def test_analyzer_prefers_later_candidate_when_recognized_keys_tie() -> None:
+    text = (
+        'First: {"summary": "Earlier summary", "relevance_score": 0.2}\n'
+        'Second: {"summary": "Later summary", "relevance_score": 0.9}'
+    )
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=text)]))
+
+    result = analyzer.analyze(_sample_paper(), research_goal="Break ties toward later candidate")
+
+    assert result.summary == "Later summary"
+    assert result.relevance_score == 0.9
+
+
+@pytest.mark.parametrize(
+    "bad_response",
+    [
+        "{not valid json}",
+        "Prefix {broken: json} suffix",
+        '["not", "an", "object"]',
+        "123",
+        '"just a string"',
+    ],
+)
+def test_analyzer_rejects_malformed_braced_and_non_object_json(bad_response: str) -> None:
+    analyzer = GeminiPaperAnalyzer(settings=Settings(), llm=ScriptedLLM([LLMResponse(text=bad_response)]))
+    with pytest.raises(PaperAnalysisError):
+        analyzer.analyze(_sample_paper(), research_goal="Reject invalid JSON structures")
 
 
 @pytest.mark.parametrize(
