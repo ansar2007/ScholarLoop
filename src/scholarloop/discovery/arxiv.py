@@ -24,11 +24,21 @@ def _normalize_whitespace(text: str | None) -> str:
 
 
 def _extract_arxiv_id(raw_id_url: str) -> str:
-    parsed = urlparse(raw_id_url.strip())
+    cleaned = raw_id_url.strip()
+    if not cleaned:
+        raise ValueError("arXiv entry is missing a valid identifier.")
+
+    parsed = urlparse(cleaned)
     path = parsed.path.strip("/")
     if path.startswith("abs/"):
-        path = path[len("abs/") :]
-    return f"arxiv:{path}" if path else f"arxiv:{raw_id_url.strip()}"
+        path = path[len("abs/") :].strip("/")
+    elif path == "abs":
+        path = ""
+
+    if not path:
+        raise ValueError("arXiv entry is missing a valid identifier.")
+
+    return f"arxiv:{path}"
 
 
 def _build_search_query(query: str) -> str:
@@ -45,14 +55,28 @@ def parse_arxiv_feed(xml_text: str) -> list[Paper]:
     if not xml_text.strip():
         return []
 
-    root = ET.fromstring(xml_text)
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError("Invalid XML response from arXiv API.") from exc
+
     papers: list[Paper] = []
+    seen_ids: set[str] = set()
 
     for entry in root.findall("atom:entry", _NS):
         raw_id = _normalize_whitespace(entry.findtext("atom:id", default="", namespaces=_NS))
         title = _normalize_whitespace(entry.findtext("atom:title", default="", namespaces=_NS))
         if not raw_id or not title:
             continue
+
+        try:
+            paper_id = _extract_arxiv_id(raw_id)
+        except ValueError:
+            continue
+
+        if paper_id in seen_ids:
+            continue
+        seen_ids.add(paper_id)
 
         abstract = _normalize_whitespace(entry.findtext("atom:summary", default="", namespaces=_NS))
         published = _normalize_whitespace(entry.findtext("atom:published", default="", namespaces=_NS)) or None
@@ -89,7 +113,7 @@ def parse_arxiv_feed(xml_text: str) -> list[Paper]:
 
         papers.append(
             Paper(
-                id=_extract_arxiv_id(raw_id),
+                id=paper_id,
                 source="arxiv",
                 title=title,
                 authors=authors,
@@ -111,9 +135,15 @@ def search_arxiv(
     timeout: float = 15.0,
     client: httpx.Client | None = None,
 ) -> list[Paper]:
-    """Query the arXiv Atom API and return normalized `Paper` records."""
+    """Query the arXiv Atom API and return normalized `Paper` records.
+
+    Raises:
+        ValueError: If `query` is empty or arXiv returns malformed XML.
+        httpx.HTTPStatusError: If arXiv returns a non-success HTTP status code.
+        httpx.RequestError: If the HTTP request fails or times out.
+    """
     search_query = _build_search_query(query)
-    clamped_results = max(1, min(max_results, 50))
+    clamped_results = max(1, min(max_results, 20))
     params = {
         "search_query": search_query,
         "start": 0,
