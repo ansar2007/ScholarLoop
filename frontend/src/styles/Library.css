@@ -1,0 +1,132 @@
+.library-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px;
+    color: #1e293b;
+}
+
+.library-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.library-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.library-card-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.library-card h3 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    color: #334155;
+}
+
+.library-card p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.library-card a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #4f46e5;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.library-card a:hover {
+    text-decoration: underline;
+}
+
+.library-card button {
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #fee2e2;
+    color: #dc2626;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.library-card button:hover {
+    background: #fecaca;
+}
+
+.empty-state {
+    padding: 50px 24px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    color: #64748b;
+}
+
+.empty-state svg {
+    color: #6366f1;
+    margin-bottom: 12px;
+}
+
+.empty-state h3 {
+    color: #334155;
+    margin-bottom: 8px;
+}
+
+.empty-state p {
+    max-width: 450px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .library-page {
+        padding: 18px;
+    }
+
+    .library-card {
+        padding: 16px;
+    }
+}
+
+/* Library Page Header */
+.library-page .page-header {
+    margin-bottom: 28px;
+}
+
+.library-page .page-header h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.library-page .page-header p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+/* Improved Mobile Layout */
+@media (max-width: 600px) {
+    .library-page .page-header h1 {
+        font-size: 24px;
+    }
+
+    .library-card {
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .library-card button {
+        align-self: flex-end;
+    }
+}

@@ -1,0 +1,175 @@
+.analysis-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px;
+    color: #1e293b;
+}
+
+.page-header {
+    margin-bottom: 28px;
+}
+
+.page-header h1 {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.page-header p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.analysis-form {
+    background: #ffffff;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.analysis-form label {
+    font-weight: 600;
+}
+
+.analysis-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.analysis-form textarea:focus {
+    outline: 2px solid #818cf8;
+    border-color: #6366f1;
+}
+
+.analysis-form button {
+    align-self: flex-start;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #4f46e5;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.analysis-form button:hover {
+    background: #4338ca;
+}
+
+.analysis-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.analysis-panel {
+    margin-top: 28px;
+    padding: 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.analysis-content {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.analysis-content h1,
+.analysis-content h2,
+.analysis-content h3 {
+    color: #334155;
+}
+
+.loading-state,
+.error-message {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.loading-state {
+    background: #eef2ff;
+    color: #3730a3;
+}
+
+.error-message {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 4px solid #c7d2fe;
+    border-top: 4px solid #4f46e5;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.status-badge--pending {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.status-badge--processing {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-badge--completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-badge--failed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Responsive Analysis Page */
+@media (max-width: 600px) {
+    .analysis-page {
+        padding: 18px;
+    }
+
+    .analysis-form,
+    .analysis-panel {
+        padding: 16px;
+    }
+
+    .analysis-page .page-header h1 {
+        font-size: 24px;
+    }
+
+    .analysis-form button {
+        width: 100%;
+    }
+}
