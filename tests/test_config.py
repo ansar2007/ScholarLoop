@@ -16,7 +16,7 @@ def test_load_settings_defaults_without_env(monkeypatch, tmp_path: Path) -> None
 
     settings = load_settings(env_file=tmp_path / "missing.env")
     assert settings.gemini_api_key is None
-    assert settings.model_name == "gemini-2.5-flash"
+    assert settings.model_name == "gemini-3.8-flash"
     assert settings.db_path == Path("data/scholarloop.db")
     assert settings.max_agent_steps == 6
     assert settings.request_timeout == 15.0

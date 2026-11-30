@@ -2,4 +2,6 @@ google-genai
 httpx
 pydantic
 python-dotenv
+fastapi
+uvicorn[standard]
 pytest

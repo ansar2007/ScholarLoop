@@ -170,6 +170,11 @@ class SQLiteLibraryStore:
             if isinstance(paper, Paper)
             else _clean_text(paper.get("id")) or _clean_text(paper.get("url"))
         )
+        explicit_url = (
+            paper.url
+            if isinstance(paper, Paper)
+            else _clean_text(paper.get("url"))
+        )
         normalized = normalize_paper(paper)
         incoming_tags = _clean_str_list(tags)
         now = _utc_now_iso()
@@ -186,6 +191,7 @@ class SQLiteLibraryStore:
                 merged_categories = normalized.categories or existing.paper.categories
                 merged_abstract = normalized.abstract or existing.paper.abstract
                 merged_published = normalized.published or existing.paper.published
+                merged_url = explicit_url or existing.paper.url or normalized.url
                 merged_pdf = normalized.pdf_url or existing.paper.pdf_url
                 merged_doi = normalized.doi or existing.paper.doi
                 merged_title = (
@@ -201,6 +207,7 @@ class SQLiteLibraryStore:
                 merged_categories = normalized.categories
                 merged_abstract = normalized.abstract
                 merged_published = normalized.published
+                merged_url = normalized.url
                 merged_pdf = normalized.pdf_url
                 merged_doi = normalized.doi
                 merged_title = normalized.title
@@ -242,7 +249,7 @@ class SQLiteLibraryStore:
                     json.dumps(merged_authors),
                     merged_abstract,
                     merged_published,
-                    normalized.url,
+                    merged_url,
                     merged_pdf,
                     json.dumps(merged_categories),
                     merged_doi,
@@ -318,6 +325,124 @@ class SQLiteLibraryStore:
                 (canonical, cleaned),
             )
             return cursor.rowcount > 0
+
+    def update_paper(
+        self,
+        paper_id: str,
+        *,
+        title: str | None = None,
+        authors: list[str] | None = None,
+        abstract: str | None = None,
+        published: str | None = None,
+        url: str | None = None,
+        pdf_url: str | None = None,
+        categories: list[str] | None = None,
+        doi: str | None = None,
+        tags: list[str] | None = None,
+        add_tags: list[str] | None = None,
+        remove_tags: list[str] | None = None,
+    ) -> LibraryEntry | None:
+        """Update metadata and/or tags for an existing paper while preserving analysis."""
+        cleaned_id = _clean_text(paper_id)
+        if not cleaned_id:
+            return None
+
+        try:
+            canonical = canonicalize_paper_id(cleaned_id)
+        except ValueError:
+            return None
+
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM papers WHERE paper_id = ? OR raw_id = ?",
+                (canonical, cleaned_id),
+            ).fetchone()
+            if row is None:
+                return None
+
+            existing = self._row_to_entry(row)
+
+            if title is not None:
+                next_title = _clean_text(title)
+                if not next_title:
+                    raise ValueError("Paper title must not be empty.")
+            else:
+                next_title = existing.paper.title
+
+            next_authors = _clean_str_list(authors) if authors is not None else existing.paper.authors
+            next_abstract = _clean_text(abstract) if abstract is not None else existing.paper.abstract
+            next_published = (
+                (_clean_text(published) or None) if published is not None else existing.paper.published
+            )
+            if url is not None:
+                next_url = _clean_text(url)
+                if not next_url:
+                    raise ValueError("Paper URL must not be empty.")
+            else:
+                next_url = existing.paper.url
+
+            next_pdf = (_clean_text(pdf_url) or None) if pdf_url is not None else existing.paper.pdf_url
+            next_categories = (
+                _clean_str_list(categories) if categories is not None else existing.paper.categories
+            )
+            next_doi = (_clean_text(doi) or None) if doi is not None else existing.paper.doi
+
+            next_tags = _clean_str_list(tags) if tags is not None else list(existing.tags)
+            if add_tags:
+                next_tags = _merge_tags(next_tags, _clean_str_list(add_tags))
+            if remove_tags:
+                to_remove = {t.casefold() for t in _clean_str_list(remove_tags)}
+                next_tags = [t for t in next_tags if t.casefold() not in to_remove]
+
+            now = _utc_now_iso()
+            conn.execute(
+                """
+                UPDATE papers
+                SET title = ?,
+                    authors_json = ?,
+                    abstract = ?,
+                    published = ?,
+                    url = ?,
+                    pdf_url = ?,
+                    categories_json = ?,
+                    doi = ?,
+                    tags_json = ?,
+                    updated_at = ?
+                WHERE paper_id = ?
+                """,
+                (
+                    next_title,
+                    json.dumps(next_authors),
+                    next_abstract,
+                    next_published,
+                    next_url,
+                    next_pdf,
+                    json.dumps(next_categories),
+                    next_doi,
+                    json.dumps(next_tags),
+                    now,
+                    existing.paper.id,
+                ),
+            )
+            updated_row = conn.execute(
+                "SELECT * FROM papers WHERE paper_id = ?",
+                (existing.paper.id,),
+            ).fetchone()
+
+        return self._row_to_entry(updated_row)
+
+    def list_tags(self) -> list[str]:
+        """Return sorted unique tags across all saved papers."""
+        with self._connection() as conn:
+            rows = conn.execute("SELECT tags_json FROM papers").fetchall()
+
+        by_fold: dict[str, str] = {}
+        for row in rows:
+            for tag in _safe_json_list(row["tags_json"]):
+                key = tag.casefold()
+                if key not in by_fold:
+                    by_fold[key] = tag
+        return sorted(by_fold.values(), key=str.casefold)
 
     def count_papers(self) -> int:
         """Return the count of stored papers."""

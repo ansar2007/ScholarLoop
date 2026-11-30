@@ -11,6 +11,52 @@ from scholarloop.agent.tools import ToolRegistry, build_default_registry
 from scholarloop.config import Settings
 from scholarloop.schemas import AgentRunResult, AgentStep, Paper
 
+
+def _harvest_papers(data: dict[str, Any]) -> list[Paper]:
+    """Extract Paper objects from any recognised tool result shape.
+
+    Handles three shapes:
+    - ``{"papers": [...]}``             — search_arxiv_papers
+    - ``{"entry": {"paper": {...}}}``   — save/get/update_library_paper
+    - ``{"entries": [{"paper": {...}}, ...]}``  — list_library_papers
+    - ``{"results": [{"new_papers": [...], ...}, ...]}`` — check_watch_topics
+    """
+    papers: list[Paper] = []
+
+    # Shape 1: flat list under "papers" key
+    for raw in data.get("papers", []):
+        try:
+            papers.append(Paper.model_validate(raw))
+        except Exception:  # noqa: BLE001
+            pass
+
+    # Shape 2: single entry under "entry" key
+    entry = data.get("entry")
+    if isinstance(entry, dict) and "paper" in entry:
+        try:
+            papers.append(Paper.model_validate(entry["paper"]))
+        except Exception:  # noqa: BLE001
+            pass
+
+    # Shape 3: list of entries under "entries" key
+    for entry_item in data.get("entries", []):
+        if isinstance(entry_item, dict) and "paper" in entry_item:
+            try:
+                papers.append(Paper.model_validate(entry_item["paper"]))
+            except Exception:  # noqa: BLE001
+                pass
+
+    # Shape 4: nested new_papers inside check_watch_topics results
+    for result_item in data.get("results", []):
+        if isinstance(result_item, dict):
+            for raw_paper in result_item.get("new_papers", []):
+                try:
+                    papers.append(Paper.model_validate(raw_paper))
+                except Exception:  # noqa: BLE001
+                    pass
+
+    return papers
+
 SYSTEM_PROMPT = (
     "You are ScholarLoop, an autonomous AI academic research assistant. "
     "Use the available tools to discover relevant papers and synthesize clear, accurate answers "
@@ -84,8 +130,7 @@ class ScholarLoopAgent:
                     )
                 )
                 if result.ok and isinstance(result.data, dict):
-                    for raw_paper in result.data.get("papers", []):
-                        paper = Paper.model_validate(raw_paper)
+                    for paper in _harvest_papers(result.data):
                         papers_by_id[paper.id] = paper
 
                 payload = (
