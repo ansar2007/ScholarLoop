@@ -1,0 +1,282 @@
+.datahub-page {
+    min-width: 0;
+    color: #FFFFFF;
+}
+
+.datahub-header {
+    padding: 36px 40px 24px;
+}
+
+.datahub-eyebrow {
+    color: #B7A5F0;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 1.8px;
+}
+
+.datahub-header h1 {
+    margin: 10px 0;
+    font-size: 30px;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.datahub-header p {
+    color: #C5BDDF;
+    font-size: 14px;
+}
+
+.datahub-content {
+    padding: 0 40px 40px;
+}
+
+.datahub-upload-card {
+    padding: 32px;
+    text-align: center;
+    background: #292044;
+    border: 1px dashed #8978C5;
+    border-radius: 18px;
+}
+
+.datahub-upload-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 15px;
+    display: grid;
+    place-items: center;
+    color: #6A59A8;
+    background: #EAE4F4;
+    border-radius: 15px;
+}
+
+.datahub-upload-card h2,
+.datahub-library-heading h2 {
+    color: #FFFFFF;
+    font-size: 21px;
+    font-weight: 750;
+}
+
+.datahub-upload-card p,
+.datahub-library-heading p {
+    color: #C5BDDF;
+    font-size: 13px;
+}
+
+.datahub-upload-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 18px 0 10px;
+    padding: 12px 21px;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #7567C8, #668CCB);
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.datahub-upload-button:hover {
+    filter: brightness(1.1);
+}
+
+.datahub-upload-note {
+    display: block;
+    color: #B9AFD1;
+    font-size: 11px;
+}
+
+.datahub-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+}
+
+.datahub-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    color: #7564B5;
+    background: #EAE4F4;
+    border-radius: 14px;
+}
+
+.datahub-stat-card div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.datahub-stat-card strong {
+    color: #302345;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.datahub-stat-card span {
+    color: #71647E;
+    font-size: 12px;
+}
+
+.datahub-library {
+    padding: 25px;
+    background: #292044;
+    border: 1px solid rgba(196, 180, 255, 0.15);
+    border-radius: 17px;
+}
+
+.datahub-library-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.datahub-library-heading h2 {
+    margin: 0 0 6px;
+}
+
+.datahub-library-heading span {
+    color: #D4C9F1;
+    font-size: 12px;
+}
+
+.datahub-toolbar {
+    display: flex;
+    gap: 12px;
+    margin: 22px 0;
+}
+
+.datahub-search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 13px;
+    color: #7564B5;
+    background: #F3EEE8;
+    border: 1px solid #D8C9BB;
+    border-radius: 10px;
+}
+
+.datahub-search input {
+    width: 100%;
+    padding: 12px 0;
+    color: #35271F;
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+.datahub-toolbar select {
+    padding: 0 12px;
+    color: #51418C;
+    background: #EAE4F4;
+    border: 1px solid #CFC5E7;
+    border-radius: 10px;
+}
+
+.datahub-dataset {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 12px;
+    padding: 16px;
+    background: #F3EEE8;
+    border: 1px solid #E6DACE;
+    border-radius: 12px;
+}
+
+.datahub-file-icon {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    color: #6655A8;
+    background: #E5E0F5;
+    border-radius: 10px;
+}
+
+.datahub-file-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.datahub-file-info strong {
+    overflow-wrap: anywhere;
+    color: #35271F;
+    font-size: 14px;
+}
+
+.datahub-file-info span {
+    color: #76685D;
+    font-size: 12px;
+}
+
+.datahub-format {
+    padding: 6px 10px;
+    color: #51418C;
+    background: linear-gradient(135deg, #DCD5F5, #D5E5FA);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.datahub-delete {
+    display: grid;
+    place-items: center;
+    padding: 9px;
+    color: #9A5360;
+    background: #F5E3E5;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.datahub-empty {
+    padding: 40px 15px;
+    text-align: center;
+    color: #B7A5F0;
+}
+
+.datahub-empty h3 {
+    color: #FFFFFF;
+    font-size: 17px;
+}
+
+.datahub-empty p {
+    color: #C5BDDF;
+    font-size: 13px;
+}
+
+@media (max-width: 768px) {
+    .datahub-header {
+        padding: 25px 20px;
+    }
+
+    .datahub-content {
+        padding: 0 20px 25px;
+    }
+
+    .datahub-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .datahub-toolbar {
+        flex-direction: column;
+    }
+
+    .datahub-toolbar select {
+        min-height: 42px;
+    }
+
+    .datahub-library {
+        padding: 17px;
+    }
+}

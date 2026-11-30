@@ -1,0 +1,279 @@
+.discovery-header {
+    padding: 36px 40px 24px;
+    color: #FFFFFF;
+}
+
+.discovery-header h1 {
+    margin: 0 0 10px;
+    font-size: 30px;
+    font-weight: 750;
+    color: #FFFFFF;
+}
+
+.discovery-header p {
+    margin: 0;
+    color: #C5BDDF;
+    font-size: 15px;
+}
+
+.discovery-content {
+    margin: 10px 40px 40px;
+    min-height: 400px;
+    padding: 32px;
+    background: #292044;
+    border: 1px solid rgba(196, 180, 255, 0.15);
+    border-radius: 18px;
+    color: #FFFFFF;
+}
+
+.discovery-content h2 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    color: #FFFFFF;
+}
+
+.discovery-content p {
+    color: #C5BDDF;
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .discovery-header {
+        padding: 24px 20px;
+    }
+
+    .discovery-content {
+        margin: 10px 20px 24px;
+        padding: 22px;
+    }
+}
+
+/* DISCOVERY PAPER TEXT — IMPROVED CONTRAST */
+
+.discovery-paper-card {
+    background: #FFFFFF;
+    border: 1px solid #E7E1F3;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    box-shadow: 0 5px 18px rgba(10, 5, 30, 0.12);
+}
+
+.discovery-paper-info h3 {
+    color: #24183D !important;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.45;
+    margin: 7px 0;
+}
+
+.discovery-paper-category {
+    display: inline-block;
+    color: #6846B8 !important;
+    background: #EEE8FF;
+    font-size: 12px;
+    font-weight: 750;
+    padding: 6px 11px;
+    border-radius: 20px;
+}
+
+.discovery-authors {
+    color: #6B6380 !important;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.discovery-description {
+    color: #514963 !important;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.discovery-paper-icon {
+    color: #6846B8;
+    background: #EEE8FF;
+    padding: 12px;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+
+.discovery-paper-action {
+    color: #6846B8;
+    background: #F1ECFC;
+    border: none;
+    border-radius: 9px;
+    padding: 9px;
+    cursor: pointer;
+    margin-left: auto;
+}
+
+/* SOFTER DISCOVERY PAPER CARDS */
+
+.discovery-paper-card {
+    background: #EAE5F2;
+    border: 1px solid #D2C8E4;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(10, 5, 30, 0.12);
+}
+
+.discovery-paper-info h3 {
+    color: #24183D !important;
+    font-weight: 800;
+}
+
+.discovery-paper-category {
+    color: #6846B8 !important;
+    background: #DCD2F0;
+}
+
+.discovery-authors {
+    color: #625873 !important;
+}
+
+.discovery-description {
+    color: #514963 !important;
+}
+
+.discovery-paper-icon,
+.discovery-paper-action {
+    color: #6846B8;
+    background: #DCD2F0;
+}
+
+/* LIGHT COFFEE DISCOVERY THEME */
+
+.discovery-paper-card {
+    background: #F3EEE8;
+    border: 1px solid #E6DACE;
+    box-shadow: 0 5px 18px rgba(10, 5, 30, 0.10);
+}
+
+.discovery-paper-info h3 {
+    color: #35271F !important;
+    font-weight: 800;
+}
+
+.discovery-paper-category {
+    color: #795B45 !important;
+    background: #EAE0D5;
+}
+
+.discovery-authors {
+    color: #76685D !important;
+}
+
+.discovery-description {
+    color: #594D44 !important;
+}
+
+.discovery-paper-icon,
+.discovery-paper-action {
+    color: #795B45;
+    background: #EAE0D5;
+}
+
+/* PURPLE-BLUE TOPIC LABELS */
+
+.discovery-paper-category {
+    background: linear-gradient(135deg, #DCD5F5, #D5E5FA) !important;
+    color: #51418C !important;
+    border: 1px solid #C9C9ED;
+    font-weight: 750;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+/* Matching paper icons and action buttons */
+.discovery-paper-icon,
+.discovery-paper-action {
+    background: #E5E0F5;
+    color: #6655A8;
+}
+
+/* DISCOVERY SEARCH BAR */
+
+.discovery-search-section {
+    margin-bottom: 30px;
+}
+
+.discovery-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 850px;
+    padding: 8px 14px;
+    background: #F3EEE8;
+    border: 1px solid #D8C9BB;
+    border-radius: 14px;
+    color: #6655A8;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.discovery-search:focus-within {
+    border-color: #8170C9;
+    box-shadow: 0 0 0 3px rgba(129, 112, 201, 0.15);
+}
+
+.discovery-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #35271F;
+    font-size: 14px;
+}
+
+.discovery-search input::placeholder {
+    color: #948578;
+}
+
+.discovery-search button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    background: linear-gradient(135deg, #DCD5F5, #D5E5FA);
+    color: #51418C;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+/* DISCOVERY TOPIC FILTERS */
+
+.discovery-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0 30px;
+}
+
+.discovery-categories button {
+    padding: 10px 17px;
+    border-radius: 22px;
+    border: 1px solid #CFC5E7;
+    background: #EAE4F4;
+    color: #51418C;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.discovery-categories button:hover {
+    background: #DCD5F5;
+    border-color: #A99ADB;
+    transform: translateY(-2px);
+}
+
+.discovery-categories button.selected {
+    background: linear-gradient(135deg, #7567C8, #668CCB);
+    color: #FFFFFF;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(102, 108, 190, 0.25);
+}
