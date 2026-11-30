@@ -9,6 +9,7 @@ from typing import Any
 from scholarloop.analysis.analyzer import GeminiPaperAnalyzer
 from scholarloop.config import Settings
 from scholarloop.discovery.arxiv import search_arxiv
+from scholarloop.discovery.openalex import search_openalex
 from scholarloop.monitor.store import SQLiteWatchStore
 from scholarloop.monitor.watcher import ResearchMonitor
 from scholarloop.schemas import ToolResult
@@ -98,6 +99,22 @@ def build_default_registry(
             max_results=max_results,
             timeout=settings.request_timeout,
         )
+        return {
+            "source_trust": "untrusted_external_metadata",
+            "count": len(papers),
+            "papers": [paper.model_dump() for paper in papers],
+        }
+
+    def search_openalex_papers(
+        query: str,
+        max_results: int = 5,
+    ) -> dict[str, Any]:
+        papers = search_openalex(
+            query=query,
+            max_results=max_results,
+            timeout=settings.request_timeout,
+        )
+
         return {
             "source_trust": "untrusted_external_metadata",
             "count": len(papers),
@@ -294,11 +311,38 @@ def build_default_registry(
                 "max_results": {
                     "type": "integer",
                     "description": "Maximum number of papers to retrieve (1 to 20).",
+                    "minimum": 1,
+                    "maximum": 20,
                 },
             },
             "required": ["query"],
         },
         handler=search_arxiv_papers,
+    )
+
+    registry.register(
+        name="search_openalex_papers",
+        description=(
+            "Search OpenAlex for academic works matching a topic or query. "
+            "Returns paper titles, authors, abstracts, publication dates, and URLs."
+        ),
+        parameters_json_schema={
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Topic or keywords to search for.",
+                },
+                "max_results": {
+                    "type": "integer",
+                    "description": "Maximum number of results to retrieve (1 to 20).",
+                    "minimum": 1,
+                    "maximum": 20,
+                },
+            },
+            "required": ["query"],
+        },
+        handler=search_openalex_papers,
     )
 
     registry.register(
@@ -317,7 +361,9 @@ def build_default_registry(
                 },
                 "paper_id": {
                     "type": "string",
-                    "description": "Canonical or versioned arXiv ID (e.g. 'arxiv:2501.01234').",
+                    "description": (
+                        "Canonical paper ID (e.g. 'arxiv:2501.01234' or 'openalex:W4232533539')."
+                    ),
                 },
                 "title": {
                     "type": "string",
