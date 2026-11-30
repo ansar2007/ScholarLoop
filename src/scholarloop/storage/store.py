@@ -158,6 +158,29 @@ class LibraryStore(Protocol):
         """Delete a paper by canonical or raw ID; return True if removed."""
         ...
 
+    def update_paper(
+        self,
+        paper_id: str,
+        *,
+        title: str | None = None,
+        authors: list[str] | None = None,
+        abstract: str | None = None,
+        published: str | None = None,
+        url: str | None = None,
+        pdf_url: str | None = None,
+        categories: list[str] | None = None,
+        doi: str | None = None,
+        tags: list[str] | None = None,
+        add_tags: list[str] | None = None,
+        remove_tags: list[str] | None = None,
+    ) -> LibraryEntry | None:
+        """Update metadata and/or tags for an existing paper; return None if not found."""
+        ...
+
+    def list_tags(self) -> list[str]:
+        """Return distinct tags used across stored papers."""
+        ...
+
     def count_papers(self) -> int:
         """Return total number of stored unique papers."""
         ...

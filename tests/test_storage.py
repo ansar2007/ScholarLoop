@@ -171,6 +171,44 @@ def test_canonicalize_old_and_new_arxiv_ids() -> None:
     assert canonicalize_paper_id("https://arxiv.org/pdf/2401.12345v3.pdf") == "arxiv:2401.12345"
 
 
+def test_update_paper_metadata_and_tags_preserves_analysis(tmp_path: Path) -> None:
+    store = SQLiteLibraryStore(tmp_path / "update.db")
+    analysis = PaperAnalysis(
+        paper_id="arxiv:2501.01234",
+        summary="Preserved analysis summary.",
+        key_findings=["Key finding A"],
+        relevance_score=0.88,
+        tags=["agents"],
+    )
+    saved = store.save_paper(_make_paper("arxiv:2501.01234v1"), analysis=analysis, tags=["Agents", "Survey"])
+
+    updated = store.update_paper(
+        "2501.01234v2",
+        title="Autonomous Research Loops (2nd Ed.)",
+        doi="10.1000/updated.doi",
+        add_tags=["Evaluation", "agents"],
+        remove_tags=["survey"],
+    )
+    assert updated is not None
+    assert updated.paper.title == "Autonomous Research Loops (2nd Ed.)"
+    assert updated.paper.doi == "10.1000/updated.doi"
+    assert updated.paper.authors == ["Ada Lovelace", "Alan Turing"]
+    assert updated.tags == ["Agents", "Evaluation"]
+    assert updated.analysis is not None
+    assert updated.analysis.summary == "Preserved analysis summary."
+    assert updated.saved_at == saved.saved_at
+
+    # Full tag replacement and list_tags()
+    replaced = store.update_paper("arxiv:2501.01234", tags=["Core", "LLM"])
+    assert replaced is not None
+    assert replaced.tags == ["Core", "LLM"]
+    assert store.list_tags() == ["Core", "LLM"]
+
+    assert store.update_paper("arxiv:9999.99999", title="Missing") is None
+    with pytest.raises(ValueError):
+        store.update_paper("arxiv:2501.01234", title="   ")
+
+
 def test_storage_module_remains_independent_of_gemini_and_agent() -> None:
     src_dir = Path(__file__).resolve().parents[1] / "src"
     code = (

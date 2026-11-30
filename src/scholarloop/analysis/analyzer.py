@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Mapping
 from typing import Any, Protocol
@@ -16,6 +17,21 @@ from scholarloop.schemas import Paper, PaperAnalysis
 from scholarloop.storage.store import normalize_paper
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
+
+_RECOGNIZED_ANALYSIS_KEYS = frozenset(
+    {
+        "summary",
+        "overview",
+        "research_objectives",
+        "methodology",
+        "key_findings",
+        "limitations",
+        "research_implications",
+        "relevance_score",
+        "relevance_justification",
+        "tags",
+    }
+)
 
 _ANALYSIS_SYSTEM_INSTRUCTION = (
     "You are an academic research analyst for ScholarLoop. "
@@ -52,9 +68,10 @@ class PaperAnalyzerProtocol(Protocol):
 
 
 def _clean_optional_str(value: Any) -> str | None:
-    if value is None:
+    if not isinstance(value, str):
         return None
-    text = " ".join(str(value).split())
+
+    text = " ".join(value.split())
     return text or None
 
 
@@ -68,7 +85,7 @@ def _clean_str_list(value: Any) -> list[str]:
         items: list[str] = []
         seen: set[str] = set()
         for entry in value:
-            cleaned = " ".join(str(entry).split()) if entry is not None else ""
+            cleaned = _clean_optional_str(entry)
             if cleaned and cleaned.casefold() not in seen:
                 seen.add(cleaned.casefold())
                 items.append(cleaned)
@@ -84,15 +101,44 @@ def _extract_json_payload(raw_text: str) -> dict[str, Any]:
 
     try:
         parsed = json.loads(text)
-    except json.JSONDecodeError:
-        start = text.find("{")
-        end = text.rfind("}")
-        if start == -1 or end == -1 or end <= start:
+    except json.JSONDecodeError as initial_exc:
+        decoder = json.JSONDecoder()
+        candidates: list[dict[str, Any]] = []
+        pos = 0
+        last_exc: json.JSONDecodeError = initial_exc
+        found_brace = False
+
+        while (idx := text.find("{", pos)) != -1:
+            found_brace = True
+            try:
+                candidate, end_idx = decoder.raw_decode(text, idx)
+            except json.JSONDecodeError as exc:
+                last_exc = exc
+                pos = idx + 1
+                continue
+
+            if isinstance(candidate, dict):
+                candidates.append(candidate)
+                pos = end_idx
+            else:
+                pos = idx + 1
+
+        if candidates:
+            return max(
+                enumerate(candidates),
+                key=lambda item: (
+                    bool(
+                        _clean_optional_str(item[1].get("summary"))
+                        or _clean_optional_str(item[1].get("overview"))
+                    ),
+                    len(_RECOGNIZED_ANALYSIS_KEYS.intersection(item[1].keys())),
+                    item[0],
+                ),
+            )[1]
+
+        if not found_brace:
             raise PaperAnalysisError("Malformed LLM response: expected a JSON object.") from None
-        try:
-            parsed = json.loads(text[start : end + 1])
-        except json.JSONDecodeError as exc:
-            raise PaperAnalysisError(f"Malformed JSON in analysis response: {exc}") from exc
+        raise PaperAnalysisError(f"Malformed JSON in analysis response: {last_exc}") from last_exc
 
     if not isinstance(parsed, dict):
         raise PaperAnalysisError("Malformed analysis response: top-level JSON value must be an object.")
@@ -106,6 +152,8 @@ def _parse_relevance_score(value: Any) -> float:
         score = float(value)
     except (TypeError, ValueError) as exc:
         raise PaperAnalysisError(f"Invalid 'relevance_score' value: {value!r}") from exc
+    if not math.isfinite(score):
+        raise PaperAnalysisError(f"Invalid non-finite 'relevance_score' value: {value!r}")
     return max(0.0, min(1.0, score))
 
 
@@ -168,7 +216,7 @@ class GeminiPaperAnalyzer:
 
         payload = _extract_json_payload(response.text)
 
-        summary = _clean_optional_str(payload.get("summary") or payload.get("overview"))
+        summary = _clean_optional_str(payload.get("summary")) or _clean_optional_str(payload.get("overview"))
         if not summary:
             raise PaperAnalysisError("Analysis response is missing a non-empty 'summary'.")
 
